@@ -74,7 +74,15 @@ def submit_survey(request):
             files = {}
         
         print(f"✅ Data Parsed Successfully")
-        
+
+        # Surveyor name is mandatory for every new submission.
+        surveyor_name = str(data.get('surveyor_name') or '').strip()
+        if not surveyor_name:
+            return JsonResponse({
+                'status': 'error',
+                'message': "Form Surveyer's Name is required."
+            }, status=400)
+
         with transaction.atomic():
             survey = Survey.objects.create(
                 company_code=data.get('company_code', '').strip(),
@@ -82,6 +90,7 @@ def submit_survey(request):
                 completion_time=data.get('completion_time', ''),
                 submission_date=data.get('submission_date') or datetime.now().date(),
                 field_officer_name=data.get('field_officer_name', '').strip(),
+                surveyor_name=surveyor_name,
                 company_name=data.get('company_name', '').strip(),
                 organisation_type=data.get('organisation_type', '').strip(),
                 organisation_type_other=data.get('organisation_type_other', '').strip(),
@@ -232,7 +241,7 @@ def admin_dashboard(request):
         'association_count': 0, 'association_jobs': 0,
         'association_current': 0, 'association_future': 0,
         'govt_count': 0, 'govt_current': 0, 'govt_future': 0, 'govt_investment': 0,
-        'latest_surveys': [], 'latest_associations': [], 'latest_govt': [],
+        'latest_surveys': [], 'latest_associations': [], 'latest_govt': [], 'top_surveyors': [],
         'district_stats_json': '[]', 'block_stats_json': '[]',
         'product_service_data_json': '[]', 'sector_data_json': '[]',
         'source_breakdown_json': '[]',
@@ -259,6 +268,9 @@ def admin_dashboard(request):
             survey_qs = survey_qs.filter(operational_sector=sector_filter)
             job_qs = job_qs.filter(sector=sector_filter)
 
+        # Combined Top 3 is calculated across Survey, Government and Association below.
+        top_surveyors = []
+
         survey_count = survey_qs.count()
         total_jobs   = job_qs.count()
 
@@ -283,6 +295,7 @@ def admin_dashboard(request):
                 'employer_name': s.company_name,
                 'district': s.district,
                 'primary_sector': s.operational_sector,
+                'surveyor_name': s.surveyor_name or '',
                 'total_demand': total_demand,
                 'created_at': s.created_at.strftime('%d %b %Y, %I:%M %p') if s.created_at else '',
             })
@@ -361,6 +374,7 @@ def admin_dashboard(request):
             'survey_current': survey_current,
             'survey_future': survey_future,
             'latest_surveys': latest_surveys,
+            'top_surveyors': top_surveyors,
             'district_stats_json': json.dumps(district_stats),
             'block_stats_json': json.dumps(block_stats),
             'product_service_data_json': json.dumps(ps_data),
@@ -407,6 +421,7 @@ def admin_dashboard(request):
                 'association_name': ac.association_name or 'N/A',
                 'district': ac.district_region or 'N/A',
                 'primary_sector': ac.primary_sector or 'N/A',
+                'surveyor_name': ac.surveyor_name or '',
                 'total_demand': total_demand,
                 'created_at': ac.created_at.strftime('%d %b %Y, %I:%M %p') if ac.created_at else '',
             })
@@ -489,6 +504,7 @@ def admin_dashboard(request):
                 'consultation_id': g.consultation_id or 'Draft',
                 'respondent_name': g.respondent_name or 'N/A',
                 'district': g.district_region or 'N/A',
+                'surveyor_name': g.surveyor_name or '',
                 'current': c,
                 'projected': f,
                 'created_at': g.created_at.strftime('%d %b %Y, %I:%M %p') if g.created_at else '',
@@ -504,6 +520,64 @@ def admin_dashboard(request):
     except Exception as e:
         logger.error(f"Dashboard GOVT error: {e}")
         traceback.print_exc()
+
+    # ============================================================
+    # COMBINED TOP 3 SURVEYORS — all three form types
+    # ============================================================
+    surveyor_totals = {}
+
+    def add_surveyor_counts(queryset, field_name):
+        for raw_name in queryset.values_list('surveyor_name', flat=True):
+            display_name = (raw_name or '').strip()
+            if not display_name:
+                continue
+            key = display_name.casefold()
+            if key not in surveyor_totals:
+                surveyor_totals[key] = {
+                    'surveyor_name': display_name,
+                    'survey_forms': 0,
+                    'govt_forms': 0,
+                    'association_forms': 0,
+                    'total_forms': 0,
+                }
+            surveyor_totals[key][field_name] += 1
+            surveyor_totals[key]['total_forms'] += 1
+
+    try:
+        ranked_survey_qs = Survey.objects.all()
+        if district_filter:
+            ranked_survey_qs = ranked_survey_qs.filter(district=district_filter)
+        if block_filter:
+            ranked_survey_qs = ranked_survey_qs.filter(block=block_filter)
+        if sector_filter:
+            ranked_survey_qs = ranked_survey_qs.filter(operational_sector=sector_filter)
+        add_surveyor_counts(ranked_survey_qs, 'survey_forms')
+    except Exception:
+        logger.exception('Top surveyors: survey counts failed')
+
+    try:
+        ranked_govt_qs = GovtConsultation.objects.all()
+        if district_filter:
+            ranked_govt_qs = ranked_govt_qs.filter(district_region__icontains=district_filter)
+        add_surveyor_counts(ranked_govt_qs, 'govt_forms')
+    except Exception:
+        logger.exception('Top surveyors: government counts failed')
+
+    try:
+        ranked_assoc_qs = AssociationConsultation.objects.all()
+        if district_filter:
+            ranked_assoc_qs = ranked_assoc_qs.filter(district_region__icontains=district_filter)
+        if sector_filter:
+            ranked_assoc_qs = ranked_assoc_qs.filter(primary_sector__icontains=sector_filter)
+        add_surveyor_counts(ranked_assoc_qs, 'association_forms')
+    except Exception:
+        logger.exception('Top surveyors: association counts failed')
+
+    top_surveyors = sorted(
+        surveyor_totals.values(),
+        key=lambda item: (-item['total_forms'], item['surveyor_name'].casefold())
+    )[:3]
+    context['top_surveyors'] = top_surveyors
 
     # ============================================================
     # 4. MERGE SECTOR (Survey + Association)
@@ -554,6 +628,7 @@ def admin_dashboard(request):
     context['source_breakdown_json'] = json.dumps(source_breakdown)
 
     return render(request, 'portal/dashboard.html', context)
+
 
 
 @login_required
@@ -779,6 +854,7 @@ def get_survey_detail(request, survey_id):
             'created_at': survey.created_at.strftime('%d %b %Y, %I:%M %p'),
             'submission_date': survey.submission_date.strftime('%Y-%m-%d') if survey.submission_date else '',
             'field_officer_name': survey.field_officer_name or '',
+            'surveyor_name': survey.surveyor_name or '',
             
             'job_demands': [
                 {
@@ -854,7 +930,7 @@ def admin_export_full_csv(request):
         'Address', 'Website',
         'Contact Name', 'Contact Mobile', 'Contact Email',
         'Has HR',
-        'Field Officer Name', 'Field Officer Signature',
+        'Form Surveyer\'s Name', 'Field Officer Name', 'Field Officer Signature',
         'Placement Willingness', 'Apprenticeship Willingness',
         'Guest Lecture Interest', 'Industrial Visit Interest',
         'CSR Interest', 'OJT/Internship Willingness',
@@ -933,7 +1009,7 @@ def admin_export_full_csv(request):
             survey.company_size or '', survey.district or '', survey.block or '',
             survey.address or '', survey.website or '', survey.contact_name or '',
             survey.contact_mobile or '', survey.contact_email or '', survey.has_hr or 'No',
-            survey.field_officer_name or '', survey.field_officer_signature or '',
+            survey.surveyor_name or '', survey.field_officer_name or '', survey.field_officer_signature or '',
             survey.placement_willingness or '', survey.apprenticeship_willingness or '',
             survey.guest_lecture_interest or '', survey.industrial_visit_interest or '',
             survey.csr_interest or '', survey.ojt_internship_willingness or '',
@@ -984,7 +1060,6 @@ def admin_export_full_csv(request):
     return response
 
 
-# ============================================
 # NEW ASSOCIATION VIEWS
 # ============================================
 
@@ -1008,6 +1083,13 @@ def submit_association(request):
             files = {}
         
         print(f"✅ Data Parsed Successfully")
+
+        surveyor_name = str(data.get('surveyor_name') or '').strip()
+        if not surveyor_name:
+            return JsonResponse({
+                'status': 'error',
+                'message': "Form Surveyer's Name is required."
+            }, status=400)
         
         with transaction.atomic():
             consultation_date = data.get('consultation_date')
@@ -1035,7 +1117,7 @@ def submit_association(request):
                 mode=data.get('mode', '').strip(),
                 mode_other=data.get('mode_other', '').strip(),
                 consultation_date=consultation_date,
-                surveyor_name=data.get('surveyor_name', '').strip(),
+                surveyor_name=surveyor_name,
                 association_name=data.get('association_name', '').strip(),
                 association_type=data.get('association_type', '').strip(),
                 association_type_other=data.get('association_type_other', '').strip(),

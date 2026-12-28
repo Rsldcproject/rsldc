@@ -48,6 +48,7 @@
                 <tr>
                     <th>Consultation ID</th>
                     <th>Association Name</th>
+                    <th>Surveyor Name</th>
                     <th>Primary Sector</th>
                     <th>Date</th>
                     <th>Job Roles</th>
@@ -60,6 +61,7 @@
                 <tr>
                     <td class="font-medium text-gray-700">{{ consultation.consultation_id|default:"Draft" }}</td>
                     <td>{{ consultation.association_name }}</td>
+                    <td>{{ consultation.surveyor_name|default:"N/A" }}</td>
                     <td><span class="tag">{{ consultation.primary_sector|truncatechars:30 }}</span></td>
                     <td class="text-gray-500">{{ consultation.consultation_date|date:"d M Y" }}</td>
                     <td class="text-center">
@@ -91,7 +93,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7">
+                    <td colspan="8">
                         <div class="empty-state">
                             <i class="fas fa-inbox"></i>
                             <h4>No Association Consultations Found</h4>

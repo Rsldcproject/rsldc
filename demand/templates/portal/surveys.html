@@ -70,6 +70,7 @@
                     <th>Size</th>
                     <th>District</th>
                     <th>Block</th>
+                    <th>Form Surveyer's Name</th>
                     <th>Jobs</th>
                     <th>Total Demand</th>
                     <th>Doc</th>
@@ -102,6 +103,9 @@
                     </td>
                     <td>{{ survey.district }}</td>
                     <td>{{ survey.block }}</td>
+                    <td>
+                        <span class="font-medium text-indigo-700">{{ survey.surveyor_name|default:"N/A" }}</span>
+                    </td>
                     <td><span class="font-semibold text-indigo-600">{{ survey.job_demands.count }}</span></td>
                     <td><span class="font-bold text-emerald-600">{{ survey.total_current_demand|add:survey.total_future_demand }}</span></td>
                     <td>
@@ -133,7 +137,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="12">
+                    <td colspan="13">
                         <div class="empty-state">
                             <i class="fas fa-inbox"></i>
                             <h4>No Surveys Found</h4>
@@ -295,6 +299,7 @@
                 <div><span class="text-slate-500 text-sm">Mobile</span><p>${data.contact_mobile}</p></div>
                 <div><span class="text-slate-500 text-sm">Email</span><p>${data.contact_email}</p></div>
                 <div><span class="text-slate-500 text-sm">Submission Date</span><p>${data.submission_date}</p></div>
+                <div><span class="text-slate-500 text-sm">Form Surveyer's Name</span><p>${data.surveyor_name || 'N/A'}</p></div>
                 <div><span class="text-slate-500 text-sm">Field Officer</span><p>${data.field_officer_name || 'N/A'}</p></div>
                 <div class="col-span-2"><span class="text-slate-500 text-sm">Supporting Document</span><p>${docHtml}</p></div>
             </div>
@@ -330,6 +335,10 @@
                             <div>
                                 <label class="block text-sm font-medium text-slate-700">Company Name</label>
                                 <input type="text" name="company_name" value="${data.company_name}" class="w-full border rounded-lg px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">Form Surveyer's Name</label>
+                                <input type="text" name="surveyor_name" value="${data.surveyor_name || ''}" maxlength="255" class="w-full border rounded-lg px-3 py-2">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-slate-700">Contact Name</label>

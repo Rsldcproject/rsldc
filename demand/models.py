@@ -23,6 +23,9 @@ class Survey(models.Model):
 
           field_officer_name = models.CharField(max_length=255, blank=True, null=True)
 
+          # Name of the person who is filling/submitting this survey
+          surveyor_name = models.CharField(max_length=255, blank=True, null=True, db_index=True)
+
           field_officer_signature = models.CharField(max_length=255, blank=True, null=True)
 
 
@@ -330,11 +333,8 @@ class ApprenticeshipOJT(models.Model):
                     return f"{self.survey.company_code} - {self.job_role}"
 
 
-# NEW MODELS FOR ASSOCIATION CONSULTATION
 
-# ============================================================
-
-
+# Association and Government consultation models
 class AssociationConsultation(models.Model):
 
           """Model for Industry Association Consultation Questionnaire"""

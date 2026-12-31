@@ -70,7 +70,7 @@
                     <th>Size</th>
                     <th>District</th>
                     <th>Block</th>
-                    <th>Form Surveyer's Name</th>
+                    <th>Consultant Name</th>
                     <th>Jobs</th>
                     <th>Total Demand</th>
                     <th>Doc</th>
@@ -299,7 +299,7 @@
                 <div><span class="text-slate-500 text-sm">Mobile</span><p>${data.contact_mobile}</p></div>
                 <div><span class="text-slate-500 text-sm">Email</span><p>${data.contact_email}</p></div>
                 <div><span class="text-slate-500 text-sm">Submission Date</span><p>${data.submission_date}</p></div>
-                <div><span class="text-slate-500 text-sm">Form Surveyer's Name</span><p>${data.surveyor_name || 'N/A'}</p></div>
+                <div><span class="text-slate-500 text-sm">Consultant Name</span><p>${data.surveyor_name || 'N/A'}</p></div>
                 <div><span class="text-slate-500 text-sm">Field Officer</span><p>${data.field_officer_name || 'N/A'}</p></div>
                 <div class="col-span-2"><span class="text-slate-500 text-sm">Supporting Document</span><p>${docHtml}</p></div>
             </div>
@@ -337,8 +337,12 @@
                                 <input type="text" name="company_name" value="${data.company_name}" class="w-full border rounded-lg px-3 py-2">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-slate-700">Form Surveyer's Name</label>
-                                <input type="text" name="surveyor_name" value="${data.surveyor_name || ''}" maxlength="255" class="w-full border rounded-lg px-3 py-2">
+                                <label class="block text-sm font-medium text-slate-700">Select consultant name</label>
+                                <select name="consultant_name" class="w-full border rounded-lg px-3 py-2" required>
+                                    <option value="">Select consultant name</option>
+                                    <option value="Mr. Giriraj Sarvaiya" ${data.surveyor_name === 'Mr. Giriraj Sarvaiya' ? 'selected' : ''}>Mr. Giriraj Sarvaiya</option>
+                                    <option value="Mr. Vinod Choudhary" ${data.surveyor_name === 'Mr. Vinod Choudhary' ? 'selected' : ''}>Mr. Vinod Choudhary</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-slate-700">Contact Name</label>

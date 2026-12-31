@@ -3,7 +3,7 @@
 
 {% block title %}State Industry Demand Dashboard{% endblock %}
 {% block page_title %}📊 State Industry Demand Dashboard{% endblock %}
-{% block page_subtitle %}Rajasthan Skill Demand Aggregation Portal · <br> <span id="liveTime" class="text-blue-600 font-semibold"></span>{% endblock %}
+{% block page_subtitle %}Rajasthan Skill Demand Aggregation Portal ·  <span id="liveTime" class="text-blue-600 font-semibold"></span>{% endblock %}
 
 {% block header_actions %}
     <a href="{% url 'survey:admin_export_full_csv' %}" class="btn-modern btn-success-modern">
@@ -279,11 +279,11 @@
     </div>
 </section>
 
-<!-- Top 3 Form Surveyors — combined ranking across all form types -->
+<!-- Top 3 Consultants — combined ranking across all form types -->
 <section class="top-surveyors-card">
     <div class="chart-header-modern">
         <div>
-            <h3><i class="fas fa-trophy text-amber-500 mr-2"></i> Top 3 Form Surveyors</h3>
+            <h3><i class="fas fa-trophy text-amber-500 mr-2"></i> Top 3 Consultants</h3>
             <p>Ranking by combined Survey, Government and Association form submissions</p>
         </div>
         <span class="chart-tag">Top Performers</span>
@@ -293,7 +293,7 @@
             <thead>
                 <tr>
                     <th>Sr. No.</th>
-                    <th>Name</th>
+                    <th>Consultant Name</th>
                     <th class="numeric">Survey Form</th>
                     <th class="numeric">Govt Form</th>
                     <th class="numeric">Association Form</th>
@@ -311,7 +311,7 @@
                     <td class="numeric total-cell">{{ item.total_forms }}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6" class="top-surveyors-empty">No surveyor records available yet.</td></tr>
+                <tr><td colspan="6" class="top-surveyors-empty">No consultant records available yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -342,7 +342,7 @@
                 <span class="survey-badge sector">{{ survey.primary_sector }}</span>
                 <span class="survey-badge district">{{ survey.district }}</span>
                 <span class="survey-detail">{{ survey.created_at }}</span>
-                <span class="survey-detail"><i class="fas fa-user-edit mr-1"></i>{{ survey.surveyor_name|default:"N/A" }}</span>
+                <span class="survey-detail"><i class="fas fa-user-tie mr-1"></i>{{ survey.surveyor_name|default:"N/A" }}</span>
             </div>
             <span class="survey-demand">{{ survey.total_demand }} Demands</span>
         </div>
@@ -361,7 +361,7 @@
                 <span class="survey-badge sector">{{ a.primary_sector }}</span>
                 <span class="survey-badge district">{{ a.district }}</span>
                 <span class="survey-detail">{{ a.created_at }}</span>
-                <span class="survey-detail"><i class="fas fa-user-edit mr-1"></i>{{ a.surveyor_name|default:"N/A" }}</span>
+                <span class="survey-detail"><i class="fas fa-user-tie mr-1"></i>{{ a.surveyor_name|default:"N/A" }}</span>
             </div>
             <span class="survey-demand">{{ a.total_demand }} Demands</span>
         </div>
@@ -379,7 +379,7 @@
                 <span class="survey-name">{{ g.respondent_name }}</span>
                 <span class="survey-badge district">{{ g.district }}</span>
                 <span class="survey-detail">{{ g.created_at }}</span>
-                <span class="survey-detail"><i class="fas fa-user-edit mr-1"></i>{{ g.surveyor_name|default:"N/A" }}</span>
+                <span class="survey-detail"><i class="fas fa-user-tie mr-1"></i>{{ g.surveyor_name|default:"N/A" }}</span>
             </div>
             <span class="survey-demand">{{ g.current }} current · {{ g.projected }} projected</span>
         </div>

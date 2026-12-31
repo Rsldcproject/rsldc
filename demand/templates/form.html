@@ -1035,19 +1035,14 @@
       <section class="mt-6 border-t border-slate-200 pt-5">
         <div class="max-w-xl">
           <label for="surveyor_name" class="form-label">
-            Form Surveyer's Name <span class="text-red-600">*</span>
+            Select consultant name <span class="text-red-600">*</span>
           </label>
-          <input
-            type="text"
-            name="surveyor_name"
-            id="surveyor_name"
-            class="form-input"
-            maxlength="255"
-            placeholder="Enter the name of the person filling this survey"
-            autocomplete="name"
-            required
-          >
-          <p class="text-xs text-slate-500 mt-1">Please enter the name of the person who is filling and submitting this form.</p>
+          <select name="consultant_name" id="surveyor_name" class="form-input" required>
+            <option value="">Select consultant name</option>
+            <option value="Mr. Giriraj Sarvaiya">Mr. Giriraj Sarvaiya</option>
+            <option value="Mr. Vinod Choudhary">Mr. Vinod Choudhary</option>
+          </select>
+          <p class="text-xs text-slate-500 mt-1">Please select the consultant responsible for this submission.</p>
         </div>
       </section>
 
@@ -1790,7 +1785,7 @@ function collectFormData() {
 
     return {
         company_code: formData.get('company_code'),
-        surveyor_name: formData.get('surveyor_name'),
+        consultant_name: formData.get('consultant_name'),
         company_name: formData.get('company_name'),
         organisation_type: formData.get('organisation_type'),
         organisation_type_other: formData.get('organisation_type_other'),

@@ -24,6 +24,14 @@ from django.utils.dateparse import parse_date
 
 logger = logging.getLogger(__name__)
 
+CONSULTANT_NAMES = ('Mr. Giriraj Sarvaiya', 'Mr. Vinod Choudhary')
+
+def get_consultant_name(data, fallback=''):
+    """Read and validate the selected consultant; DB field remains surveyor_name for compatibility."""
+    value = str(data.get('consultant_name') or data.get('surveyor_name') or fallback or '').strip()
+    return value if value in CONSULTANT_NAMES else ''
+
+
 
 # ============ HOME PAGE ============
 def home(request):
@@ -76,11 +84,11 @@ def submit_survey(request):
         print(f"✅ Data Parsed Successfully")
 
         # Surveyor name is mandatory for every new submission.
-        surveyor_name = str(data.get('surveyor_name') or '').strip()
+        surveyor_name = get_consultant_name(data)
         if not surveyor_name:
             return JsonResponse({
                 'status': 'error',
-                'message': "Form Surveyer's Name is required."
+                'message': 'Please select a valid consultant name.'
             }, status=400)
 
         with transaction.atomic():
@@ -532,6 +540,8 @@ def admin_dashboard(request):
             if not display_name:
                 continue
             key = display_name.casefold()
+            if display_name not in CONSULTANT_NAMES:
+                continue
             if key not in surveyor_totals:
                 surveyor_totals[key] = {
                     'surveyor_name': display_name,
@@ -664,7 +674,14 @@ def update_survey(request, survey_id):
     try:
         data = json.loads(request.body)
         survey = Survey.objects.get(id=survey_id)
+        if 'consultant_name' in data or 'surveyor_name' in data:
+            selected_consultant = get_consultant_name(data, survey.surveyor_name)
+            if not selected_consultant:
+                return JsonResponse({'status': 'error', 'message': 'Please select a valid consultant name.'}, status=400)
+            survey.surveyor_name = selected_consultant
         for key, value in data.items():
+            if key in ('consultant_name', 'surveyor_name'):
+                continue
             if hasattr(survey, key):
                 setattr(survey, key, value)
         survey.save()
@@ -930,7 +947,7 @@ def admin_export_full_csv(request):
         'Address', 'Website',
         'Contact Name', 'Contact Mobile', 'Contact Email',
         'Has HR',
-        'Form Surveyer\'s Name', 'Field Officer Name', 'Field Officer Signature',
+        'Select consultant name', 'Field Officer Name', 'Field Officer Signature',
         'Placement Willingness', 'Apprenticeship Willingness',
         'Guest Lecture Interest', 'Industrial Visit Interest',
         'CSR Interest', 'OJT/Internship Willingness',
@@ -1084,11 +1101,11 @@ def submit_association(request):
         
         print(f"✅ Data Parsed Successfully")
 
-        surveyor_name = str(data.get('surveyor_name') or '').strip()
+        surveyor_name = get_consultant_name(data)
         if not surveyor_name:
             return JsonResponse({
                 'status': 'error',
-                'message': "Form Surveyer's Name is required."
+                'message': 'Please select a valid consultant name.'
             }, status=400)
         
         with transaction.atomic():
@@ -1488,7 +1505,11 @@ def admin_association_update(request, consultation_id):
                 parsed = parse_date(d.get('consultation_date'))
                 if parsed:
                     consultation.consultation_date = parsed
-            consultation.surveyor_name = d.get('surveyor_name', consultation.surveyor_name)
+            if 'consultant_name' in d or 'surveyor_name' in d:
+                selected_consultant = get_consultant_name(d, consultation.surveyor_name)
+                if not selected_consultant:
+                    return JsonResponse({'status': 'error', 'message': 'Please select a valid consultant name.'}, status=400)
+                consultation.surveyor_name = selected_consultant
 
             # ---- Section B ----
             consultation.association_name = d.get('association_name', consultation.association_name)
@@ -1657,7 +1678,7 @@ def admin_export_association_csv(request):
     writer = csv.writer(response)
     writer.writerow([
         'Consultation ID', 'Date', 'Association Name', 'Association Type', 'Primary Sector',
-        'District/Region', 'Surveyor Name', 'Respondent Name', 'Respondent Mobile',
+        'District/Region', 'Consultant Name', 'Respondent Name', 'Respondent Mobile',
         'Total Members', 'Active Members', 'Business Trend', 'Total Job Roles',
         'Total Current Demand', 'Total Future Demand', 'Total Apprenticeships',
         'Created At'
@@ -1765,7 +1786,7 @@ def submit_govt(request):
             'consultation_id': 'Consultation ID',
             'district_region': 'District / Region',
             'mode': 'Mode of Consultation',
-            'surveyor_name': 'Surveyor Name',
+            'consultant_name': 'Consultant Name',
             'respondent_name': 'Respondent Name',
             'respondent_mobile': 'Respondent Mobile',
             'respondent_email': 'Respondent Email',
@@ -1778,6 +1799,10 @@ def submit_govt(request):
         if missing:
             return JsonResponse({'status': 'error', 'message': f'Missing required fields: {", ".join(missing)}'}, status=400)
 
+        selected_consultant = get_consultant_name(data)
+        if not selected_consultant:
+            return JsonResponse({'status': 'error', 'message': 'Please select a valid consultant name.'}, status=400)
+
         with transaction.atomic():
             consultation = GovtConsultation.objects.create(
                 consultation_id=data.get('consultation_id', '').strip(),
@@ -1785,7 +1810,7 @@ def submit_govt(request):
                 mode=data.get('mode', '').strip(),
                 mode_other=data.get('mode_other', '').strip(),
                 consultation_date=consultation_date,
-                surveyor_name=data.get('surveyor_name', '').strip(),
+                surveyor_name=selected_consultant,
                 office_visited=office_visited,
                 office_visited_other=data.get('office_visited_other', '').strip(),
                 body_type=body_type,
@@ -2091,7 +2116,11 @@ def admin_govt_update(request, consultation_id):
         consultation.district_region = data.get('district_region', consultation.district_region)
         consultation.mode = data.get('mode', consultation.mode)
         consultation.mode_other = data.get('mode_other', '')
-        consultation.surveyor_name = data.get('surveyor_name', consultation.surveyor_name)
+        if 'consultant_name' in data or 'surveyor_name' in data:
+            selected_consultant = get_consultant_name(data, consultation.surveyor_name)
+            if not selected_consultant:
+                return JsonResponse({'status': 'error', 'message': 'Please select a valid consultant name.'}, status=400)
+            consultation.surveyor_name = selected_consultant
         consultation.office_visited = parse_json_field('office_visited')
         consultation.office_visited_other = data.get('office_visited_other', '')
 
@@ -2222,7 +2251,7 @@ def admin_export_govt_csv(request):
 
     main_headers = [
         'Consultation ID', 'District / Region', 'Mode', 'Mode (Other)',
-        'Consultation Date', 'Surveyor Name', 'Office Visited', 'Office Visited (Other)',
+        'Consultation Date', 'Consultant Name', 'Office Visited', 'Office Visited (Other)',
         'Body Type', 'Body Type (Other)', 'Jurisdiction', 'Jurisdiction (Other)',
         'Respondent Name', 'Respondent Mobile', 'Respondent Email',
         'Office Address', 'Department Website', 'Nodal Officer Name', 'Nodal Officer Mobile',

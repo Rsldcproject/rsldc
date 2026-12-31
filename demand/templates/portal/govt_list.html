@@ -48,7 +48,7 @@
                 <tr>
                     <th>Consultation ID</th>
                     <th>Respondent</th>
-                    <th>Surveyor Name</th>
+                    <th>Consultant Name</th>
                     <th>District</th>
                     <th>Office Visited</th>
                     <th>Date</th>
@@ -182,7 +182,7 @@
                 <div><p class="text-gray-500">District / Region</p><p class="font-medium">${esc(data.district_region) || 'N/A'}</p></div>
                 <div><p class="text-gray-500">Mode</p><p class="font-medium">${esc(data.mode) || 'N/A'}${data.mode_other ? ' (' + esc(data.mode_other) + ')' : ''}</p></div>
                 <div><p class="text-gray-500">Date</p><p class="font-medium">${esc(data.consultation_date) || 'N/A'}</p></div>
-                <div><p class="text-gray-500">Surveyor</p><p class="font-medium">${esc(data.surveyor_name) || 'N/A'}</p></div>
+                <div><p class="text-gray-500">Consultant Name</p><p class="font-medium">${esc(data.surveyor_name) || 'N/A'}</p></div>
                 <div class="md:col-span-2"><p class="text-gray-500">Office(s) Visited</p><p class="font-medium">${list(data.office_visited)}</p></div>
                 <div><p class="text-gray-500">Respondent</p><p class="font-medium">${esc(data.respondent_name) || 'N/A'}</p></div>
                 <div><p class="text-gray-500">Mobile</p><p class="font-medium">${esc(data.respondent_mobile) || 'N/A'}</p></div>

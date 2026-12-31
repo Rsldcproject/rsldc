@@ -93,7 +93,7 @@ def submit_survey(request):
 
         with transaction.atomic():
             survey = Survey.objects.create(
-                company_code=data.get('company_code', '').strip(),
+                company_code=data.get('company_code', '').strip() or None,
                 start_time=data.get('start_time', ''),
                 completion_time=data.get('completion_time', ''),
                 submission_date=data.get('submission_date') or datetime.now().date(),

@@ -155,19 +155,55 @@ class Survey(models.Model):
                     return f"{self.company_code} - {self.company_name}"
 
 
+          
           def save(self, *args, **kwargs):
-
-                    # Auto-generate company code if not provided
-
-                    if not self.company_code and self.district:
-
-                              district_code = ''.join(word[0].upper() for word in self.district.split())[:2]
-
-                              count = Survey.objects.filter(district=self.district).count() + 1
-
-                              self.company_code = f"{district_code}{str(count).zfill(3)}"
-
-                    super().save(*args, **kwargs)
+          
+              # Generate a unique company code when not provided
+              if not self.company_code or not self.company_code.strip():
+              
+                  district = (self.district or "").strip()
+          
+                  if district:
+                      district_code = ''.join(
+                          word[0].upper()
+                          for word in district.split()
+                          if word
+                      )[:2]
+          
+                      # Find the highest existing numeric suffix
+                      existing_codes = Survey.objects.filter(
+                          company_code__startswith=district_code
+                      ).values_list('company_code', flat=True)
+          
+                      max_number = 0
+          
+                      for code in existing_codes:
+                          if code and code.startswith(district_code):
+                              suffix = code[len(district_code):]
+          
+                              if suffix.isdigit():
+                                  max_number = max(max_number, int(suffix))
+          
+                      # Start after the highest existing number
+                      next_number = max_number + 1
+          
+                      # Check uniqueness before assigning
+                      while True:
+                          candidate = f"{district_code}{next_number:03d}"
+          
+                          if not Survey.objects.filter(
+                              company_code=candidate
+                          ).exists():
+                              self.company_code = candidate
+                              break
+                          
+                          next_number += 1
+          
+                  else:
+                      self.company_code = None
+          
+              super().save(*args, **kwargs)
+          
 
 
           # ===== PROPERTIES FOR DEMAND TOTALS =====
